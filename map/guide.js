@@ -209,13 +209,14 @@ function drawBase(){
   if(mode===2)extrude();
  }
  }
- if(tab===0&&atlas.level()>=15.8){
+ if(planner.active)planner.draw();
+ else if(tab===0&&atlas.level()>=15.8){
   const paths=R[route];ctx.save();ctx.lineJoin='round';ctx.lineCap='round';
   let w=small()?4.2:5.2;
   for(let v of paths)stroke(shape(v,false),'#ffffffdf',(w+4)/z);
   paths.forEach((v,i)=>{ctx.setLineDash(i===1?[6/z,7/z]:[]);stroke(shape(v,false),'#007b70',w/z)});ctx.setLineDash([]);ctx.restore()
  }
- if(mode!==2&&atlas.level()>=11.7){
+ if(!planner.active&&mode!==2&&atlas.level()>=11.7){
   let a=new Path2D();a.arc(0,0,7/z,0,7);fill(a,'#e25236');stroke(a,'white',2.5/z)
  }
  ctx.restore()
@@ -230,7 +231,7 @@ for(const p of Object.values(P)){
 function showPins(){
  const m=small(),home='home',dest=route?'east':'west',r1=route?'b2':'c2',r2=route?'a2':'c1';
  const list=tab===0?[home,dest,r1,r2,...(route?['library','c2','west','c1']:['b2','east','a2','library']),'pool','market','mall','main','shop','sea','meng','eat','drug']:tab===1?[home,...places.filter(a=>filter==='全部'||a[3]===filter).map(a=>a[0]),...(['全部','交通'].includes(filter)?['c1','a2','west','east']:[])]:[home,'nan','wat','c2','b2','west','east'];
- if(atlas.level()<11.7)list.length=0;
+ if(planner.active||atlas.level()<11.7)list.length=0;
  else if(atlas.level()<14.8)list.splice(1);
  else if(atlas.level()<15.8)list.splice(2);
  if(selected)list.unshift(selected);
@@ -312,7 +313,7 @@ function labels(){
 }
 function draw(){
  dirty=false;if(!W)return;ca=Math.cos(angle);sa=Math.sin(angle);ct=mode===2?Math.cos(tilt):1;st=mode===2?Math.sin(tilt):0;
- drawBase();showPins();if(atlas.isActive())atlas.labels();else labels();
+ drawBase();showPins();if(planner.active)planner.labels();if(atlas.isActive())atlas.labels();else labels();
  let unit=[1,2,5,10,20,30,50,100,200,300,500,1000,2000,5000,10000,20000,50000].filter(x=>x*z<=(small()?60:94)).at(-1)||5;
  $('#scale').textContent=unit>=1000?unit/1000+' km':unit+' m';$('#scale').style.setProperty('--bar',unit*z+'px');$('#north svg').style.transform='rotate('+angle+'rad)';
 }
@@ -380,11 +381,13 @@ function select(id,index=-1){
  all('.choice').forEach(e=>e.classList.toggle('on',+e.dataset.place===index));realLinks(p);
  $('#legend').hidden=true;c.hidden=false;
  c.innerHTML='<div class="row"><div class="inline"><i class="placeicon" style="--bg:'+p.color+'14;--fg:'+p.color+'">'+ico(p.icon)+'</i><div><h3>'+title+'</h3><small>'+(id==='home'?'石塘咀':'直线约 '+meters(p))+' · '+p.addr+'</small></div></div><button class="iconbtn" id="dismiss" title="回到总览" aria-label="关闭地点">'+ico('close')+'</button></div><p class="info">' +desc+' '+(url?link(url,'资料 ↗'):'')+'</p><div class="go">'+link(navigate(p),id==='home'?'地图定位 ↗':'步行导航 ↗','action light')+link(globe(p),'3D 实景 ↗','action')+link(pano(p),'街景 360° ↗','action light')+'</div><p class="sub" style="margin-top:6px;font-size:11px">街景取自'+views[p.view][1]+'（2023）</p>';
- c.scrollTop=0;$('#dismiss').onclick=()=>hideCard(true);
+ if(id!=='home')c.insertAdjacentHTML('beforeend','<button class="action" data-planhere>从新景楼到这里</button>');
+ c.scrollTop=0;$('#dismiss').onclick=()=>hideCard(!planner.active);
  if(small()&&!map.classList.contains('full')&&map.getBoundingClientRect().top<-10)map.scrollIntoView({block:'start',behavior:'smooth'});
  focusPoint(p)
 }
 function openTab(i){
+ planner.close();
  atlas.closeMenu();
  const old=tab;tab=i;filter='全部';hideCard();panel();if(i!==3){size();reset()}
  if(!small())$('aside').scrollTop=0;
@@ -409,7 +412,7 @@ document.addEventListener('click',e=>{
 });
 $('#rentJump').onclick=()=>openTab(2);
 $('#plus').onclick=()=>zoom(1.75);$('#minus').onclick=()=>zoom(1/1.75);
-$('#fit').onclick=()=>hideCard(true);
+$('#fit').onclick=()=>{planner.close();hideCard(true)};
 $('#north').onclick=()=>{angle=0;tilt=.58;redraw()};
 $('#ccw').onclick=()=>{angle-=Math.PI/6;snap=false;redraw()};$('#cw').onclick=()=>{angle+=Math.PI/6;snap=false;redraw()};
 function full(){
@@ -469,8 +472,8 @@ canvas.onpointerup=e=>{
  tapDelay=setTimeout(()=>{if(!pointer.size&&tab!==3)probe(e)},230)
 };
 canvas.onpointercancel=canvas.onlostpointercapture=e=>pointer.delete(e.pointerId);
-canvas.onkeydown=e=>{if(e.key.startsWith('Arrow')){e.preventDefault();snap=false;pan(({ArrowLeft:50,ArrowRight:-50})[e.key]||0,({ArrowUp:50,ArrowDown:-50})[e.key]||0)}if('=+'.includes(e.key))zoom(1.35);if(e.key==='-')zoom(1/1.35);if(e.key==='Home')hideCard(true)};
-window.addEventListener('keydown',e=>{if(e.key==='Escape'&&!$('#sources').open){if(selected)hideCard(true);else if(map.classList.contains('full'))full()}});
+canvas.onkeydown=e=>{if(e.key.startsWith('Arrow')){e.preventDefault();snap=false;pan(({ArrowLeft:50,ArrowRight:-50})[e.key]||0,({ArrowUp:50,ArrowDown:-50})[e.key]||0)}if('=+'.includes(e.key))zoom(1.35);if(e.key==='-')zoom(1/1.35);if(e.key==='Home'){planner.close();hideCard(true)}};
+window.addEventListener('keydown',e=>{if(e.key==='Escape'&&!$('#sources').open){if(selected)hideCard(!planner.active);else if(map.classList.contains('full'))full();else if(planner.active)$('#stopPlan').click()}});
 let msg;
 $('#copy').onclick=async()=>{let t='香港皇后大道西580號新景樓';try{await navigator.clipboard.writeText(t);t='已复制住宅门牌 · 皇后大道西 580 号'}catch{t='住宅导航地址为 '+t}clearTimeout(msg);$('#toast').textContent=t;$('#toast').hidden=false;msg=setTimeout(()=>$('#toast').hidden=true,2300)};
 $('#about').onclick=()=>$('#sources').showModal();$('#closeAbout').onclick=()=>$('#sources').close();

@@ -266,7 +266,7 @@ const atlas=(()=>{
   active=x1< -756||x2>918||y1< -572||y2>764||l<15.8;
   if(mode===1)active=x1< -742||x2>900||y1< -558||y2>761||l<15.8;
   $('#map').classList.toggle('wide',active);
-  $('#legend').hidden=tab!==0||!!selected||l<15.8||x1>560||y1>545||x2< -135||y2< -80;
+  $('#legend').hidden=planner.active||tab!==0||!!selected||l<15.8||x1>560||y1>545||x2< -135||y2< -80;
   $('#landscape').hidden=!active;
   usingHK=mode===1&&(!active||(l>12.6&&hka(cx,cy)));
   usingEOX=mode===1&&!usingHK;
@@ -384,7 +384,7 @@ const atlas=(()=>{
  }
  function jump(o){
   closeMenu();hideCard();target=null;snap=false;angle=0;tilt=.58;
-  if(o==='新景楼'||o?.name==='新景楼'){reset();return}
+  if(o==='新景楼'||o?.name==='新景楼'){planner.close();reset();return}
   if(typeof o==='string'){
    const [west,south,east,north]=cityBounds[o];
    const [l,t]=project(west,north),[r,b]=project(east,south);
@@ -408,6 +408,7 @@ const atlas=(()=>{
   updateLinks(x,y);
   const c=$('#card');c.hidden=false;
   c.innerHTML='<div class="row"><h3>'+safe+'</h3><button id="dismiss" aria-label="关闭地点" class="iconbtn">'+ico('close')+'</button></div><p class="info">'+(area?area.city+' · '+area.name+'　':'')+loc+'</p><div class="go"><button class="action" id="closer">放大这里</button>'+link(open,'地图定位 ↗','action light')+link($('#scene3').href,hka(x,y)?'3D 实景 ↗':'卫星地图 ↗','action light')+'</div>';
+  if(area)c.insertAdjacentHTML('beforeend','<button class="action" data-planhere>从新景楼到这里</button>');
   $('#dismiss').onclick=()=>hideCard();
   $('#closer').onclick=()=>{hideCard();snap=false;setView(x,y,Math.min(7,Math.max(1.1,z*2)))};
   c.scrollTop=0;redraw()
@@ -453,7 +454,7 @@ const atlas=(()=>{
  all('[data-jump]').forEach(b=>b.onclick=()=>jump(b.dataset.jump));
  document.addEventListener('pointerdown',e=>{if(!group.contains(e.target))closeMenu()});
  document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!browse.hidden){e.preventDefault();e.stopImmediatePropagation();closeMenu();$('#locateDistrict').focus()}},true);
- return {draw,labels:wideLabels,click,level,location,minScale,project,jump,closeMenu,
+ return {draw,district:findArea,labels:wideLabels,click,level,location,minScale,project,jump,closeMenu,
   isActive:()=>active,clear:()=>{target=null},clearLink:()=>{mapFocus=null},
   bounds:[...project(113.63,22.99),...project(114.81,22.055)],spots,
   stats:()=>({imageReady,cached:cache.size,loading:pending.size,level:level(),labels:hits.length,online:available()})}

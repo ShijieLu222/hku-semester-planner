@@ -3,26 +3,41 @@
 <head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="referrer" content="no-referrer">
 <link rel="icon" href="data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A//www.w3.org/2000/svg%22%20viewBox%3D%220%200%2040%2040%22%3E%3Crect%20width%3D%2240%22%20height%3D%2240%22%20rx%3D%2210%22%20fill%3D%22%2306695e%22/%3E%3Cg%20fill%3D%22none%22%20stroke-width%3D%222.6%22%20stroke-linejoin%3D%22round%22%20stroke-linecap%3D%22round%22%20stroke%3D%22white%22%3E%3Cpath%20d%3D%22M6%2012l9-3%2010%203%209-3v19l-9%203-10-3-9%203zM15%209v19m10-16v19%22/%3E%3Cpath%20stroke%3D%22%23ffe49c%22%20stroke-width%3D%223.3%22%20d%3D%22M6%2024l9-6%2010%205%209-6%22/%3E%3C/g%3E%3C/svg%3E"><title>港大生活地图 · 石塘咀</title>
-<link rel="stylesheet" href="./map/guide.css?v=2"></head>
+<link rel="stylesheet" href="./map/guide.css?v=8e18416d39"></head>
 <body>
 <header>
 <div class="brand"><svg viewBox="0 0 40 40" class="logo" aria-hidden="true"><rect width="40" height="40" rx="11" fill="#076a61" stroke="none"/><path d="M6.5 12.5 15 9l10 3.5L33 9v19l-8 3-10-3.5-8.5 3.4Z" stroke="white" fill="#fff2"/><path d="M15 9v18.5M25 12.5V31" stroke="white"/><path d="M6.5 24 15 18l10 4.5L33 17" stroke="#ffe29e" stroke-width="2.6"/></svg>
 <div><b>港大生活地图</b><small>HKU · SHEK TONG TSUI</small></div></div>
+<div id="finder">
+ <form id="findForm" role="search" autocomplete="off">
+  <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10" cy="10" r="7.25"/><path d="m15.5 15.5 5.5 5.5"/></svg>
+  <input type="search" id="placeQuery" role="combobox" aria-autocomplete="list" aria-expanded="false" aria-controls="placeMatches" placeholder="搜索香港、深圳的地点或地址" enterkeyhint="search" aria-label="搜索香港或深圳的地点、车站或地址" maxlength="100" autocomplete="off">
+  <button type="button" id="clearQuery" aria-label="清空搜索" hidden><i data-i="close"></i></button>
+  <button id="runQuery" type="submit">搜索</button>
+ </form>
+ <div id="findDrop" hidden>
+  <div class="findCaption"><span role="status" id="matchStatus"></span><button id="cancelQuery" type="button">收起</button></div>
+  <div id="placeMatches" role="listbox" aria-label="目的地"></div>
+  <button id="morePlaces" type="button" hidden><i data-i="map"></i>联网查找更多地点</button>
+ </div>
+</div>
 <div class="actions"><a id="calendarLink" class="inline" href="./index.html" aria-label="返回我的课表"><i data-i="map"></i>课表</a><button class="inline" data-octo id="studentTop" aria-label="学生八达通办理指南"><i data-i="cardInfo"></i><span>学生八达通</span></button><button id="about" class="inline" aria-label="数据与来源"><i data-i="info"></i><span>数据与来源</span></button><a id="navhome" class="action" target="_blank" rel="noopener"><i data-i="nav"></i>导航到新景楼</a></div>
 </header>
 <main>
-<aside><div class="profile"><div><div class="kicker inline"><i data-i="pin"></i>香港岛 &nbsp;/&nbsp; 石塘咀 · 路线起点</div><h1>新景楼<span class="eng">Sun King House</span></h1><button class="addr" title="复制住宅导航地址" id="copy">皇后大道西 576–584 号<i data-i="copy"></i></button></div>
+<aside><section id="journey" aria-label="从新景楼出发的路线" hidden></section><div class="profile"><div><div class="kicker inline"><i data-i="pin"></i>香港岛 &nbsp;/&nbsp; 石塘咀 · 路线起点</div><h1>新景楼<span class="eng">Sun King House</span></h1><button class="addr" title="复制住宅导航地址" id="copy">皇后大道西 576–584 号<i data-i="copy"></i></button></div>
 <div class="facts"><button class="rent" id="rentJump">周边租金 ↗</button><i></i><div class="inline"><i data-i="bed"></i>单间与整租参考</div></div></div>
 <nav class="tabbar" aria-label="查看信息"><button data-tab="0" class="on">去港大</button><button data-tab="1">周边生活</button><button data-tab="2">租金对比</button><button data-tab="3">去深圳</button></nav>
 <div id="panel"></div></aside>
 <section id="map" aria-label="香港与深圳多级交互地图">
 <canvas id="scene" tabindex="0" title="拖动平移 · 滚轮或双指缩放 · 双击放大 · 单击查看" aria-label="拖动或按方向键移动地图，加减号缩放，按 Home 复位"></canvas>
 <div id="pins"></div>
+<div class="float" id="planTools" hidden><button data-fitplan="all"><i data-i="map"></i>全程</button><button data-fitplan="end"><i data-i="pin"></i>目的地</button></div>
 <div class="mapTop"><div class="mode" aria-label="底图"><button data-mode="0" class="on"><i data-i="map"></i>街道</button><button data-mode="1"><i data-i="air"></i>航拍</button><button data-mode="2"><i data-i="cube"></i>立体</button></div>
 <div class="inline"><div class="real"><a id="scene3" href="#" target="_blank" rel="noopener"><i data-i="cube"></i>3D 实景<i data-i="out"></i></a><i></i><a id="scene360" href="#" target="_blank" rel="noopener"><i data-i="camera"></i>街景 360°<i data-i="out"></i></a></div><button class="iconbtn float" id="expand" aria-label="全屏地图" title="全屏地图"><i data-i="expand"></i></button></div></div>
 <div id="zoneTools">
  <div class="scopeStrip float" aria-label="地图范围">
   <button data-jump="港深全图" title="查看香港与深圳全境"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><ellipse cx="12" cy="12" rx="4.5" ry="9"/><path d="M3 12h18"/></svg>港深全图</button>
+  <button id="fullFind" title="搜索目的地"><svg viewBox="0 0 24 24"><circle cx="10" cy="10" r="7"/><path d="m15 15 6 6"/></svg>搜索</button>
   <button id="locateDistrict" aria-expanded="false" aria-controls="browse">选区<svg viewBox="0 0 24 24" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg></button>
   <button data-jump="新景楼" title="返回新景楼与港大街区"><i data-i="pin"></i>新景楼</button>
  </div>
@@ -60,7 +75,14 @@
 <script src="./map/streets.js"></script>
 <script src="./map/vector.js"></script>
 <script src="./map/atlas.js"></script>
-<script src="./map/guide.js?v=2"></script>
-<script src="./map/explore.js"></script>
-<script src="./map/start.js"></script>
+<script src="./map/guide.js?v=e0ee2a0a19"></script>
+<script src="./map/explore.js?v=798aa03de0"></script>
+<script src="./map/places.js?v=c603322592"></script>
+<script src="./map/hk.js?v=d1cbc3d344"></script>
+<script src="./map/sz.js?v=3ca7b48b51"></script>
+<script src="./map/surface.js?v=b6381fb648"></script>
+<script src="./map/routing.js?v=d6cd8c2505"></script>
+<script src="./map/search.js?v=64b9ceba19"></script>
+<script src="./map/plan.js?v=b34270c7e3"></script>
+<script src="./map/start.js?v=2a60e42137"></script>
 </body></html>
