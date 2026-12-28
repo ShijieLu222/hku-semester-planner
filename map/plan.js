@@ -114,12 +114,14 @@ const planner=(()=>{
    if(!large)return;
    t=t.length>16?t.substr(0,15)+'…':t;
    ctx.font='640 '+(small()?12:13)+'px -apple-system,"PingFang SC",sans-serif';
-   const w=Math.ceil(ctx.measureText(t).width)+18,left=clamp(x-w/2,5,W-w-5);
-   const top=y>130?y-46:y+15;
-   const b=[left,top,left+w,top+27];
-   if(!fits(b,0))return;
+   const w=Math.ceil(ctx.measureText(t).width)+18,mid=clamp(x-w/2,5,W-w-5);
+   const options=[[mid,y-46],[mid,y+15],[x+15,y-14],[x-w-15,y-14]];
+   const anchor=options.find(([a,b])=>fits([a,b,a+w,b+27],0));
+   boxes.push([x-10,y-10,x+10,y+10]);
+   if(!anchor)return;
+   const [left,top]=anchor,b=[left,top,left+w,top+27];
    ctx.fillStyle=col;ctx.beginPath();ctx.roundRect(left,top,w,27,7);ctx.fill();
-   ctx.fillStyle='white';ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillText(t,left+w/2,top+13.5);boxes.push([...b]);boxes.push([x-10,y-10,x+10,y+10])
+   ctx.fillStyle='white';ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillText(t,left+w/2,top+13.5);boxes.push(b)
   }
   for(const s of p.steps)if(s.coords.length)spot(s.coords[0],'',s.color,false);
   spot(destLL(),dest.name,'#006a61',true);
