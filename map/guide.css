@@ -94,3 +94,52 @@ summary{font-size:13px;color:var(--jade);cursor:pointer;font-weight:600}summary:
 @media(max-width:425px){.brand small{display:none}.brand b{font-size:15px}.brand{gap:5px}.actions{gap:2px}header{padding-inline:11px}#calendarLink{padding-inline:5px}.actions .action{padding-inline:8px}}
 @media(max-width:389px){.brand b{font-size:14px}.logo{width:27px;height:27px}.actions{gap:1px}header{padding-inline:9px}}
 @media(max-width:335px){.actions .action{padding-inline:6px}.actions button{padding-inline:2px}#calendarLink{padding-inline:3px}}
+#zoneTools{position:absolute;top:calc(var(--edge) + 54px);left:var(--edge);z-index:6;pointer-events:none;max-width:calc(100% - 2 * var(--edge))}
+#zoneTools>*{pointer-events:auto}
+#map .mapTop,#map .tools,#map .tilter{z-index:5}
+#map #card{z-index:5}
+#zoneTools .scopeStrip{display:flex;align-items:center;width:fit-content;border-radius:10px;padding:3px 4px}
+.scopeStrip button{display:flex;gap:5px;align-items:center;padding:6px 10px;font-size:12.5px;font-weight:580;line-height:19px;white-space:nowrap;border-radius:7px}
+.scopeStrip button svg{height:15px;width:15px}.scopeStrip button:first-child{color:var(--jade)}.scopeStrip button:first-child svg{stroke-width:1.6}
+#locateDistrict{gap:2px}#locateDistrict svg{width:13px}
+#zoneTools button:hover,#zoneTools button.chosen,#zoneTools button[aria-expanded=true]{color:var(--jade);background:var(--tint)}
+#browse{width:min(338px,calc(100vw - 30px));padding:11px 13px;margin-top:7px;position:relative;display:flex;flex-direction:column;gap:9px;max-height:var(--room,400px);overscroll-behavior:contain;overflow:auto;scrollbar-width:thin}
+#browse .row button[data-jump]{flex:1;padding:7px;border-radius:8px;font-size:13px;font-weight:620;color:var(--jade);background:#eef6f3}
+#browse .iconbtn{width:30px;height:30px}
+#findArea{width:100%;border:1px solid #d1dfdb;border-radius:8px;padding:7px 10px;font-size:14px;background:white}
+#browseList{overflow:auto;overscroll-behavior:contain;flex:1 1 auto;min-height:78px;scrollbar-width:thin;scrollbar-color:#c4d6ce transparent;font-size:12.5px}
+#browseList b{display:block;font-size:12px;margin:10px 0 5px;color:var(--dim)}
+#browseList b:first-child{margin-top:0}
+#browseList button{border:1px solid #dbe5e2;padding:5px 8px;border-radius:7px;margin:0 4px 5px 0;font-size:12.5px;text-align:center}
+#map .tilter{top:calc(var(--edge) + 101px)}
+#tileState{position:absolute;bottom:44px;left:var(--edge);font-size:11px;padding:6px 9px;pointer-events:none;color:#47636a}
+#map:has(#legend:not([hidden])) #tileState{bottom:98px}
+#satcredit{position:absolute;bottom:22px;right:0;line-height:1.3;text-align:right;font-size:10px;background:#fffffff2;padding:2px 6px;max-width:80%;color:#284854}
+#satcredit a,#landscape a{color:#295d61;text-decoration:underline}
+#map:has(#satcredit:not([hidden])) .tools{bottom:80px}
+#map:has(#satcredit:not([hidden])) #tileState{bottom:76px}
+#map:has(#satcredit:not([hidden])) #card{bottom:78px}
+#map.wide #scene{cursor:grab}#map.wide #scene:active{cursor:grabbing}
+#map #pins{z-index:1}
+#regional .mapTop .rMapBtn{display:flex;align-items:center;gap:4px;white-space:nowrap;font-size:12px;padding:8px 12px;font-weight:600;color:var(--jade)}
+.rMapBtn svg{width:16px;height:16px}
+@media(max-width:790px){
+ #zoneTools{top:calc(var(--edge) + 42px)}
+ .scopeStrip button{font-size:11.5px;padding:4px 7px;gap:4px}
+ #zoneTools .scopeStrip{padding:2px}.scopeStrip button svg{width:13px;height:13px}
+ #map .tilter{top:calc(var(--edge) + 80px)}
+ #map .credits{font-size:8.5px;white-space:nowrap}
+ #map.wide .credits{max-width:calc(100% - 80px);white-space:normal;line-height:1.25;text-align:right}
+ #map.wide .scale{font-size:9px}
+ #tileState{bottom:39px;padding:5px 7px}
+ #map.wide #legend:not([hidden]){bottom:41px}
+ #map #satcredit{font-size:9px;bottom:29px;max-width:100%}
+ #map.wide .tools{bottom:43px}
+ #map #card{max-height:calc(100% - 135px);bottom:34px}
+ #map:has(#satcredit:not([hidden])) #card{max-height:calc(100% - 175px)}
+ #browse{padding:8px 11px;width:min(355px,calc(100vw - 24px));max-height:var(--room,255px);gap:6px}
+ #findArea{font-size:16px;padding:5px 8px}
+ #browseList button{font-size:12px;padding:6px 8px}
+ #regional .mapTop .rMapBtn{font-size:11px;padding:6px 8px}
+}
+@media(max-width:365px){#regional .mapTop .rMapBtn svg{display:none}#map.wide .real a{font-size:11px}#map .credits{font-size:8px}}

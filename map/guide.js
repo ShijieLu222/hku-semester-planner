@@ -85,6 +85,9 @@ const globe=p=>official+ll(p)+',350c&l=zh-CN',pano=p=>official+views[p.view][0]+
 const navigate=p=>p.id==='home'?webmap+'search/?api=1&query='+encodeURIComponent('香港皇后大道西580號新景樓'):webmap+'dir/?api=1&origin='+ll(P.home)+'&destination='+ll(p)+'&travelmode=walking';
 $('#navhome').href=webmap+'dir/?api=1&destination='+ll(P.home);
 function realLinks(p){
+ const three=$('#scene3'),street=$('#scene360');
+ if(three.dataset.kind==='sz'){three.innerHTML=ico('cube')+'3D 实景'+ico('out');street.innerHTML=ico('camera')+'街景 360°'+ico('out')}
+ three.dataset.kind='hk';
  $('#scene3').href=globe(p);$('#scene360').href=pano(p);
  $('#scene3').title='Open3Dhk · '+p.name; $('#scene360').title='街景 360° · '+views[p.view][1]+'（2023 年）';
 }
@@ -183,6 +186,7 @@ function extrude(){
 function drawBase(){
  ctx.setTransform(D,0,0,D,0,0);ctx.fillStyle=mode===1?'#283b3d':'#b0dce9';ctx.fillRect(0,0,W,H);
  ctx.save();ctx.translate(W/2,H/2);ctx.scale(z,z*ct);ctx.rotate(angle);ctx.translate(-cx,-cy);ctx.lineJoin='round';ctx.lineCap='round';
+ if(!atlas.draw()){
  if(mode===1){
   photos();
   for(let [im,x,y,a,f]of air)if(im.complete&&im.naturalWidth&&(f===1||z>1.1))ctx.drawImage(im,x,y,a+.53/z,a+.53/z);
@@ -204,13 +208,14 @@ function drawBase(){
   }
   if(mode===2)extrude();
  }
- if(tab===0){
+ }
+ if(tab===0&&atlas.level()>=15.8){
   const paths=R[route];ctx.save();ctx.lineJoin='round';ctx.lineCap='round';
   let w=small()?4.2:5.2;
   for(let v of paths)stroke(shape(v,false),'#ffffffdf',(w+4)/z);
   paths.forEach((v,i)=>{ctx.setLineDash(i===1?[6/z,7/z]:[]);stroke(shape(v,false),'#007b70',w/z)});ctx.setLineDash([]);ctx.restore()
  }
- if(mode!==2){
+ if(mode!==2&&atlas.level()>=11.7){
   let a=new Path2D();a.arc(0,0,7/z,0,7);fill(a,'#e25236');stroke(a,'white',2.5/z)
  }
  ctx.restore()
@@ -225,12 +230,18 @@ for(const p of Object.values(P)){
 function showPins(){
  const m=small(),home='home',dest=route?'east':'west',r1=route?'b2':'c2',r2=route?'a2':'c1';
  const list=tab===0?[home,dest,r1,r2,...(route?['library','c2','west','c1']:['b2','east','a2','library']),'pool','market','mall','main','shop','sea','meng','eat','drug']:tab===1?[home,...places.filter(a=>filter==='全部'||a[3]===filter).map(a=>a[0]),...(['全部','交通'].includes(filter)?['c1','a2','west','east']:[])]:[home,'nan','wat','c2','b2','west','east'];
+ if(atlas.level()<11.7)list.length=0;
+ else if(atlas.level()<14.8)list.splice(1);
+ else if(atlas.level()<15.8)list.splice(2);
  if(selected)list.unshift(selected);
  const ids=[...new Set(list)];
  const card=$('#card');boxes=[[0,0,m?145:264,m?52:72],[W-(m?205:285),0,W,m?52:72],[W-(m?52:70),H-(m?200:254),W,H],[0,H-26,W,H]];
- if(mode===2)boxes.push([0,m?50:67,m?195:226,m?102:133]);
+ boxes.push([0,m?48:62,m?217:268,m?91:120]);
+ if(mode===2)boxes.push([0,m?88:112,m?195:226,m?135:181]);
+ if(!$('#tileState').hidden)boxes.push([0,H-88,190,H]);
+ if(!$('#satcredit').hidden)boxes.push([0,H-72,W,H]);
  if(!card.hidden)boxes.push([0,card.offsetTop-5,card.offsetWidth+25,H]);
- else if(tab===0)boxes.push([0,H-(m?63:99),m?174:218,H]);
+ else if(!$('#legend').hidden)boxes.push([0,H-(m?63:99),m?174:218,H]);
  for(let id in markers)if(!ids.includes(id))markers[id].hidden=true;
  ids.forEach((id,i)=>{
   const p=P[id],e=markers[id],major=id==='home'||(tab===0&&id===dest),stat=p.icon==='station',active=id===selected;
@@ -301,9 +312,9 @@ function labels(){
 }
 function draw(){
  dirty=false;if(!W)return;ca=Math.cos(angle);sa=Math.sin(angle);ct=mode===2?Math.cos(tilt):1;st=mode===2?Math.sin(tilt):0;
- drawBase();showPins();labels();
- let unit=[5,10,20,30,50,100,200,300,500].filter(x=>x*z<=(small()?60:94)).at(-1)||5;
- $('#scale').textContent=unit+' m';$('#scale').style.setProperty('--bar',unit*z+'px');$('#north svg').style.transform='rotate('+angle+'rad)';
+ drawBase();showPins();if(atlas.isActive())atlas.labels();else labels();
+ let unit=[1,2,5,10,20,30,50,100,200,300,500,1000,2000,5000,10000,20000,50000].filter(x=>x*z<=(small()?60:94)).at(-1)||5;
+ $('#scale').textContent=unit>=1000?unit/1000+' km':unit+' m';$('#scale').style.setProperty('--bar',unit*z+'px');$('#north svg').style.transform='rotate('+angle+'rad)';
 }
 function redraw(){if(!dirty){dirty=true;requestAnimationFrame(draw)}}
 function frame(){
@@ -319,26 +330,27 @@ function frame(){
 function setView(x,y,s,quick=false){
  cancelAnimationFrame(anim);const from=[cx,cy,z],t=performance.now();
  const f=now=>{let a=quick||matchMedia('(prefers-reduced-motion:reduce)').matches?1:Math.min(1,(now-t)/320);a=1-Math.pow(1-Math.max(0,a),3);
- cx=from[0]+(x-from[0])*a;cy=from[1]+(y-from[1])*a;z=from[2]+(s-from[2])*a;
+ const b=s>from[2]?1-(1-a)**2:a;
+ cx=from[0]+(x-from[0])*b;cy=from[1]+(y-from[1])*b;z=from[2]*Math.pow(s/from[2],a);
+ if(a===1){cx=x;cy=y;z=s}
  redraw();if(a<1)anim=requestAnimationFrame(f)};
  f(t)
 }
 function reset(quick=false){
- snap=true;angle=mode===2?.22:0;tilt=.58;
+ atlas.clear();snap=true;angle=mode===2?.22:0;tilt=.58;
  let [x,y,s]=frame();fitZ=s;setView(x,y,s,quick)
 }
 function size(){
  let w=map.clientWidth,h=map.clientHeight;if(!w||!h)return;
- W=w;H=h;D=Math.min(devicePixelRatio||1,2.5);canvas.width=Math.round(W*D);canvas.height=Math.round(H*D);if(snap)reset(true);else if(selected)focusPoint(P[selected],true);else redraw()
+ W=w;H=h;$('#browse').style.setProperty('--room',Math.max(150,Math.min(425,h-(small()?103:137)))+'px');D=Math.min(devicePixelRatio||1,2.5);canvas.width=Math.round(W*D);canvas.height=Math.round(H*D);if(snap)reset(true);else if(selected&&selected!=='pick')focusPoint(P[selected],true);else redraw()
 }
 function zoom(f,x=W/2,y=H/2){
  cancelAnimationFrame(anim);snap=false;
- let [u,v]=ground(x,y),s=clamp(z*f,Math.min(fitZ,Math.max(W/1690,H/1390)),9);cx=u+(cx-u)*z/s;cy=v+(cy-v)*z/s;z=s;guard();redraw()
+ let [u,v]=ground(x,y),s=clamp(z*f,atlas.minScale(),9);cx=u+(cx-u)*z/s;cy=v+(cy-v)*z/s;z=s;guard();redraw()
 }
 function guard(){
- if(mode===2){cx=clamp(cx,-715,910);cy=clamp(cy,-510,597);return}
- const hx=Math.min(825,W/(2*z)),hy=Math.min(685,H/(2*z));
- cx=clamp(cx,-764+hx,932-hx);cy=clamp(cy,-583+hy,788-hy)
+ const [l,t,r,b]=atlas.bounds;
+ cx=clamp(cx,l,r);cy=clamp(cy,t,b)
 }
 function focusPoint(p,quick=false){
  snap=false;
@@ -358,6 +370,7 @@ function panel(){
  if(tab===2){calc();$('#bill').oninput=calc;$('#ask').oninput=calc}
 }
 function hideCard(resetView=false){
+ atlas.clearLink();
  selected=null;cLabel='';$('#card').hidden=true;$('#legend').hidden=tab!==0;realLinks(P.home);
  all('.choice').forEach(e=>e.classList.remove('on'));if(resetView)reset();else redraw()
 }
@@ -372,6 +385,7 @@ function select(id,index=-1){
  focusPoint(p)
 }
 function openTab(i){
+ atlas.closeMenu();
  const old=tab;tab=i;filter='全部';hideCard();panel();if(i!==3){size();reset()}
  if(!small())$('aside').scrollTop=0;
  else if(i===3||old===3||map.getBoundingClientRect().bottom<5)window.scrollTo({top:0,behavior:'instant'});
@@ -380,7 +394,7 @@ function changeMode(i){
  mode=i;angle=i===2?.22:0;tilt=.58;
  all('[data-mode]').forEach((e,n)=>{e.classList.toggle('on',n===mode);e.setAttribute('aria-pressed',n===mode)});
  $('#lands').hidden=$('#aircredit').hidden=i!==1;$('#tilter').hidden=i!==2;
- if(selected)focusPoint(P[selected],true);else if(snap)reset(true);else redraw()
+ if(selected==='pick'&&atlas.isActive()){hideCard();redraw()}else if(selected)focusPoint(P[selected],true);else if(snap)reset(true);else redraw()
 }
 document.addEventListener('click',e=>{
  const b=e.target.closest('button');if(!b)return;
@@ -394,7 +408,7 @@ document.addEventListener('click',e=>{
  if('filter'in d){filter=d.filter;hideCard();panel();reset()}
 });
 $('#rentJump').onclick=()=>openTab(2);
-$('#plus').onclick=()=>zoom(1.4);$('#minus').onclick=()=>zoom(1/1.4);
+$('#plus').onclick=()=>zoom(1.75);$('#minus').onclick=()=>zoom(1/1.75);
 $('#fit').onclick=()=>hideCard(true);
 $('#north').onclick=()=>{angle=0;tilt=.58;redraw()};
 $('#ccw').onclick=()=>{angle-=Math.PI/6;snap=false;redraw()};$('#cw').onclick=()=>{angle+=Math.PI/6;snap=false;redraw()};
@@ -406,22 +420,30 @@ function full(){
 $('#expand').onclick=full;
 let pointer=new Map(),moved=false;
 function local(e){let r=canvas.getBoundingClientRect();return [e.clientX-r.left,e.clientY-r.top]}
-canvas.addEventListener('wheel',e=>{e.preventDefault();zoom(Math.exp(-clamp(e.deltaY*(e.deltaMode?16:1),-190,190)*.0027),...local(e))},{passive:false});
-canvas.onpointerdown=e=>{cancelAnimationFrame(anim);canvas.setPointerCapture(e.pointerId);if(!pointer.size)moved=false;pointer.set(e.pointerId,local(e))};
+let tapDelay=0,lastTap=null;
+ map.addEventListener('wheel',e=>{
+  if(e.target.closest('#browse,#card,#zoneTools,.mapTop,.tools,.tilter'))return;
+  e.preventDefault();clearTimeout(tapDelay);lastTap=null;
+  if(selected)hideCard();
+  const delta=e.deltaY*(e.deltaMode?16:1),f=Math.exp(-clamp(delta*(e.ctrlKey?.023:.004),-.8,.8));
+  zoom(f,...local(e))
+ },{passive:false});
+canvas.onpointerdown=e=>{clearTimeout(tapDelay);cancelAnimationFrame(anim);canvas.setPointerCapture(e.pointerId);if(!pointer.size)moved=false;else moved=true;pointer.set(e.pointerId,local(e))};
 function pan(dx,dy){
  let a=dx/z,b=dy/z/ct;cx-=ca*a+sa*b;cy-=ca*b-sa*a;guard();redraw()
 }
 canvas.onpointermove=e=>{
  if(!pointer.has(e.pointerId))return;
  let old=pointer.get(e.pointerId),q=local(e),dx=q[0]-old[0],dy=q[1]-old[1];if(!moved&&Math.abs(dx)+Math.abs(dy)<2)return;
- moved=true;snap=false;
+ moved=true;snap=false;if(selected)hideCard();
  if(pointer.size>=2){
- let pair=Array.from(pointer.entries()).find(v=>v[0]!==e.pointerId)[1],d=Math.hypot(pair[0]-old[0],pair[1]-old[1]);if(d>4)zoom(Math.hypot(pair[0]-q[0],pair[1]-q[1])/d,(pair[0]+q[0])/2,(pair[1]+q[1])/2);
+ let pair=Array.from(pointer.entries()).find(v=>v[0]!==e.pointerId)[1],d=Math.hypot(pair[0]-old[0],pair[1]-old[1]);if(d>4)zoom(Math.hypot(pair[0]-q[0],pair[1]-q[1])/d,(pair[0]+old[0])/2,(pair[1]+old[1])/2);
  pan(dx/2,dy/2)
- }else if(mode===2&&!e.shiftKey){angle+=dx*.006;tilt=clamp(tilt+dy*.003,.12,.95);redraw()}else pan(dx,dy);
+ }else if(mode===2&&e.shiftKey){angle+=dx*.006;tilt=clamp(tilt+dy*.003,.12,.95);redraw()}else pan(dx,dy);
  pointer.set(e.pointerId,q)
 };
 function probe(e){
+ if(atlas.click(...local(e)))return;
  if(mode===2)return;
  let [x,y]=ground(...local(e));
  if(x< -742||x>943||y< -570||y>670)return;
@@ -435,7 +457,17 @@ function probe(e){
  p.view=view;p.desc='3D 实景定位在选中坐标。下方街景取自最近的已核实拍摄点，距选点约 '+Math.max(5,Math.round(best/5)*5)+' 米。';
  select('pick')
 }
-canvas.onpointerup=e=>{if(!pointer.has(e.pointerId))return;pointer.delete(e.pointerId);if(!moved&&selected)hideCard(true);else if(!moved)probe(e)};
+canvas.onpointerup=e=>{
+ if(!pointer.has(e.pointerId))return;
+ pointer.delete(e.pointerId);if(moved){lastTap=null;return}
+ const [x,y]=local(e),now=performance.now();
+ if(lastTap&&now-lastTap.at<325&&Math.hypot(lastTap.x-x,lastTap.y-y)<22){
+  clearTimeout(tapDelay);lastTap=null;if(selected)hideCard();zoom(2,x,y);return
+ }
+ if(selected){hideCard();return}
+ lastTap={x,y,at:now};
+ tapDelay=setTimeout(()=>{if(!pointer.size&&tab!==3)probe(e)},230)
+};
 canvas.onpointercancel=canvas.onlostpointercapture=e=>pointer.delete(e.pointerId);
 canvas.onkeydown=e=>{if(e.key.startsWith('Arrow')){e.preventDefault();snap=false;pan(({ArrowLeft:50,ArrowRight:-50})[e.key]||0,({ArrowUp:50,ArrowDown:-50})[e.key]||0)}if('=+'.includes(e.key))zoom(1.35);if(e.key==='-')zoom(1/1.35);if(e.key==='Home')hideCard(true)};
 window.addEventListener('keydown',e=>{if(e.key==='Escape'&&!$('#sources').open){if(selected)hideCard(true);else if(map.classList.contains('full'))full()}});
@@ -445,10 +477,11 @@ $('#about').onclick=()=>$('#sources').showModal();$('#closeAbout').onclick=()=>$
 $('#sources').onclick=e=>{const r=e.target.getBoundingClientRect();if(e.target===$('#sources')&&(e.clientX<r.left||e.clientX>r.right||e.clientY<r.top||e.clientY>r.bottom))$('#sources').close()};
 const ls=a=>a.map(([k,v])=>link(src[k]||k,v)).join('　');
 $('#doc').innerHTML='<h3>地址与导航</h3><p>地政总署楼宇点为 22.286387° N，114.133402° E。 576–584 号覆盖整栋楼，楼上住宅使用 580 号。地图只标楼宇。地铺商户可能随时间变动。</p><p>'+ls([['geo','地政总署楼宇点'],['address','差饷物业估价署门牌'],['home','中原楼宇资料'],['pet','地铺资料']])+'</p>'+
+ '<h3>港深地图</h3><p>滚轮、双指或加减号可连续缩放。点击区名或从「选区」跳转，按 Home 回到港大。离线可看港深概览和校园街区。其他地点的道路和楼宇需联网，标注会随比例尺和数据覆盖变化。区界经过简化，仅用于浏览。香港 18 区，深圳 9 个行政区和大鹏新区，范围不含深汕特别合作区。</p><p>'+ls([['https://openfreemap.org/','OpenFreeMap'],['https://www.openmaptiles.org/','© OpenMapTiles'],['https://www.openstreetmap.org/copyright','© OpenStreetMap contributors'],['https://data.gov.hk/en-data/dataset/hk-had-json1-hong-kong-administrative-boundaries','香港民政事务总署'],['https://www.sz.gov.cn/cn/zjsz/gl/content/post_12318787.html','深圳市政府']])+'</p><p>航拍视图在港大使用本地影像，香港其他地区放大后按覆盖调用地政总署影像。广域及深圳使用 EOxCloudless 2024 卫星拼图，分辨率约 10 米，仅供非商业浏览。'+link('https://cloudless.eox.at/license-non-commercial','影像授权及署名')+'。香港境外可打开卫星地图和街道图，实景和街景范围依服务商覆盖。</p>'+
  '<h3>如何查看实景</h3><p>直接点「3D 实景」查看新景楼，也可点街道图、航拍图任意位置后切换到对应的实景。Open3Dhk 会在新标签页中加载，需要联网和 WebGL。等地图飞到对应位置，关闭资料框后可缩放或旋转。高楼遮挡时可换个角度。</p><p>「街景 360°」使用 2023 年拍摄的对应街道点，部分地点共用附近的拍摄点。按 OK 关闭官方说明。服务较慢或加载失败时可改看 3D 实景或航拍。楼前街景可转向南面找门牌。'+link(src.street,'地政总署三维制图')+'</p>'+
  '<h3>距离与路线</h3><p>直线距离按楼宇、入口或设施代表点计算，设施有多个门时会有差异。路线米数按 OpenStreetMap 步道、站内通道与天桥平面折线合计，取整到 10 米。楼内短段及接驳按示意补齐，通勤时间含一般等候，现场跟随车站标志。步行导航以街面为主。</p><p>'+ls([['exits','港铁出入口坐标'],[mtr,'车站平面图'],['passage','闸外通道'],['hours','车站时间'],['soc','港大 C1 路线'],['main','港大 B2 路线'],['walk','港大步行时间参考'],['access','校园无障碍路线']])+'</p>'+
  '<h3>周边与房租</h3><p>'+ls([['shop','惠康'],['drug','万宁'],['mall','萨莉亚'],['market','街市'],['lib','公共图书馆'],['sports','体育馆'],['pool','游泳池'],['sea','海滨长廊'],['eat','港大餐饮']])+'</p><p>查询日期为 2026 年 12 月 28 日。比较器所填金额仅在本页使用，不会上传或保存。外部合租样本可点「租金对比」中的楼名查看原帖，房源有可能过期或调价。</p>'+
- '<h3>地图数据及署名</h3><p>街区路网、海岸和楼宇轮廓 © '+link('https://www.openstreetmap.org/copyright','OpenStreetMap contributors')+'，2026-12-28 提取，按 '+link('https://opendatacommons.org/licenses/odbl/1-0/','ODbL 1.0')+' 使用。立体图用楼层数估算高度，缺失时采用示意高度，未含地形高差。按住 Shift 拖动可平移。</p><p>航拍及定位数据 © 香港特别行政区政府地政总署及相关权利人。香港特别行政区政府 CSDI Portal · Aerial Photograph from Lands Department · Map from Lands Department. '+link('https://portal.csdi.gov.hk/csdi-webpage/apidoc/ImageryMapAPI','影像地图 API')+' · '+link('https://portal.csdi.gov.hk/csdi-webpage/doc/TNC','使用条款')+'。数据仅供参考，以现场标示及最新公告为准。</p>';
+ '<h3>地图数据及署名</h3><p>街区路网、海岸和楼宇轮廓 © '+link('https://www.openstreetmap.org/copyright','OpenStreetMap contributors')+'，2026-12-28 提取，按 '+link('https://opendatacommons.org/licenses/odbl/1-0/','ODbL 1.0')+' 使用。立体图用楼层数估算高度，缺失时采用示意高度，未含地形高差。拖动平移，按住 Shift 拖动可旋转。</p><p>航拍及定位数据 © 香港特别行政区政府地政总署及相关权利人。香港特别行政区政府 CSDI Portal · Aerial Photograph from Lands Department · Map from Lands Department. '+link('https://portal.csdi.gov.hk/csdi-webpage/apidoc/ImageryMapAPI','影像地图 API')+' · '+link('https://portal.csdi.gov.hk/csdi-webpage/doc/TNC','使用条款')+'。数据仅供参考，以现场标示及最新公告为准。</p>';
 const railLinks=["https://www.mtr.com.hk/ch/customer/jp/index.php?dLabel=%E8%90%BD%E9%A6%AC%E6%B4%B2&dType=HRStation&dValue=78&oLabel=%E9%A6%99%E6%B8%AF%E5%A4%A7%E5%AD%B8&oType=HRStation&oValue=82","https://www.mtr.com.hk/ch/customer/jp/index.php?dLabel=%E9%A6%99%E6%B8%AF%E5%A4%A7%E5%AD%B8&dType=HRStation&dValue=82&oLabel=%E8%90%BD%E9%A6%AC%E6%B4%B2&oType=HRStation&oValue=78"],bldLinks=["https://www.spacious.hk/en/hong-kong/148-shek-tong-tsui/108206--sun-king-house-19737bcb-59a6-429f-a23c-9587f407ad4b/15147228-1-bed-1-bath","https://www.spacious.hk/zh-tw/香港/n/148-石塘咀/b/108206--新景樓/過往租盤","https://hk.centanet.com/findproperty/zh-CN/list/rent/新景楼_2-OOUOFRJYRO","https://www.28hse.com/en/estate/detail/sun-king-house-6568"];
 const support={
  mtrpage:'https://www.mtr.com.hk/ch/customer/tickets/student_travel_scheme.html',
@@ -792,13 +825,3 @@ rc.addEventListener('wheel',e=>{e.preventDefault();rZoom(Math.exp(-clamp(e.delta
 rc.onkeydown=e=>{if(e.key.startsWith('Arrow')){e.preventDefault();rPan(({ArrowLeft:46,ArrowRight:-46})[e.key]||0,({ArrowUp:46,ArrowDown:-46})[e.key]||0)}else if('=+'.includes(e.key))rZoom(1.4);else if(e.key==='-')rZoom(1/1.4);else if(e.key==='Home')regionFit(rScope)};
 $('#rf').onclick=()=>regionFit(rScope);$('#rp').onclick=()=>rZoom(1.4);$('#rm').onclick=()=>rZoom(1/1.4);
 new ResizeObserver(()=>{if(tab===3&&(rc.clientWidth!==rW||rc.clientHeight!==rH))regionFit(rScope)}).observe(rc);
-
-
-realLinks(P.home);panel();size();new ResizeObserver(size).observe(map);
-function entry(){
- const t={'#rent':2,'#shenzhen':3,'#nearby':1,'#hku':0,'#octopus':3,'#nanshan':3,'#bay':3,'#nanshan-station':3}[location.hash];
- if(t===3&&location.hash!=='#octopus'){tripTo=location.hash==='#shenzhen'?0:location.hash==='#nanshan-station'?2:1;portChoice=location.hash==='#bay'?1:0}
- if(t!=null)openTab(t);
- if(location.hash==='#octopus')octoGuide();
-}
-entry();window.addEventListener('hashchange',entry);
